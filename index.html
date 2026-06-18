@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rutina: Calentamiento y Lateralidad</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { background-color: #0f172a; color: #f8fafc; font-family: sans-serif; }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-center min-h-screen p-4 text-center">
+
+    <div class="max-w-md w-full bg-slate-900 border-4 border-sky-500 rounded-3xl p-6 shadow-2xl">
+        <h1 class="text-2xl font-black text-sky-400 mb-2">¡A Moverse!</h1>
+        <p class="text-slate-400 text-sm mb-6">Escuchen con atención y sigan el ritmo</p>
+
+        <div id="display-area" class="bg-slate-800 p-6 rounded-2xl mb-6">
+            <h2 id="instruccion" class="text-xl font-bold mb-4">¡Ponte de pie y prepárate!</h2>
+            <div id="visual" class="text-6xl mb-4">📢</div>
+            <div id="timer" class="text-4xl font-mono text-sky-300">-</div>
+        </div>
+
+        <button id="btn" onclick="iniciarRutina()" class="w-full py-5 bg-sky-600 rounded-xl font-bold text-lg hover:bg-sky-500 transition">
+            INICIAR CLASE
+        </button>
+    </div>
+
+    <script>
+        let audioCtx;
+
+        // Rutina con textos simplificados para que la síntesis de voz sea más natural
+        const rutina = [
+            { t: "¡Hola a todos! Vamos a empezar moviendo el cuello. A la derecha, y a la izquierda. ¡Eso es!", d: 20, v: "🔄" },
+            { t: "Ahora, movamos los hombros hacia adelante y hacia atrás. ¡Muy bien!", d: 20, v: "⬆️" },
+            { t: "¡Atención! Ahora vamos a cruzar. Toca tu rodilla derecha con tu mano izquierda. ¡Cruza tu cuerpo!", d: 30, v: "👈👉" },
+            { t: "¡Ahora al revés! Toca tu rodilla izquierda con tu mano derecha. ¡Muy bien!", d: 30, v: "👉👈" },
+            { t: "¡A saltar! Salta hacia la derecha, y ahora hacia la izquierda.", d: 30, v: "🐇" },
+            { t: "Mantén el equilibrio. Quédate en un solo pie, el pie derecho. ¡Estira los brazos!", d: 20, v: "🦶" },
+            { t: "Ahora cambia al pie izquierdo. ¡Concéntrate para no caerte!", d: 20, v: "🦶" },
+            { t: "¡Excelente trabajo! Respira profundo. Ya terminamos.", d: 10, v: "✅" }
+        ];
+
+        function playBeat() {
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.frequency.value = 150;
+            gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.1);
+        }
+
+        async function iniciarRutina() {
+            document.getElementById('btn').classList.add('hidden');
+
+            for (let paso of rutina) {
+                document.getElementById('instruccion').innerText = paso.t;
+                document.getElementById('visual').innerText = paso.v;
+
+                // Hablar primero y esperar a que termine de hablar antes de empezar el tiempo
+                const utterance = new SpeechSynthesisUtterance(paso.t);
+                utterance.lang = 'es-ES';
+                window.speechSynthesis.speak(utterance);
+
+                // Esperar a que la voz termine de dictar antes de empezar la cuenta regresiva
+                await new Promise(resolve => {
+                    utterance.onend = resolve;
+                    utterance.onerror = resolve; // Por si acaso hay un error
+                });
+
+                // Iniciar la cuenta regresiva con sonido
+                let tiempoRestante = paso.d;
+                document.getElementById('timer').innerText = tiempoRestante;
+
+                let intervalo = setInterval(() => {
+                    playBeat();
+                    tiempoRestante--;
+                    if (tiempoRestante >= 0) {
+                        document.getElementById('timer').innerText = tiempoRestante;
+                    } else {
+                        clearInterval(intervalo);
+                    }
+                }, 1000);
+
+                await new Promise(r => setTimeout(r, (paso.d + 1) * 1000));
+            }
+            document.getElementById('instruccion').innerText = "¡Clase terminada! ¡Lo hicieron increíble!";
+            document.getElementById('timer').innerText = "🎉";
+        }
+    </script>
+</body>
+</html>
